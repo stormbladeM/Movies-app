@@ -29,7 +29,7 @@ function TrendingMovies({ onSelectMovie }) {
         // Fetch random 6 trending movies
         const randomIds = TRENDING_IDS.sort(() => Math.random() - 0.5).slice(0, 6);
         const promises = randomIds.map(id =>
-          fetch(`http://www.omdbapi.com/?apikey=${KEY}&i=${id}`)
+          fetch(`https://www.omdbapi.com/?apikey=${KEY}&i=${id}`)
             .then(res => res.json())
         );
         
