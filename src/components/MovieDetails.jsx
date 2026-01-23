@@ -1,19 +1,32 @@
 import { useEffect, useState } from "react";
 import StarRating from "./starRating";
 import { KEY } from "./App";
-export default function MovieDetails({
-  selectedId,
-  onCloseMovie,
-  onAddWatched,
-  watched,
-}) {
+import { useKey } from "./useKey";
+
+export function Loader() {
+  return <p className="loader">Loading...</p>;
+}
+
+export function ErrorMessage({ message }) {
+  return (
+    <p className="error">
+      <span>⛔</span> {message}
+    </p>
+  );
+}
+
+function MovieDetails({ selectedId, onCloseMovie, onAddWatched, watched }) {
   const [movie, setMovie] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [userRating, setUserRating] = useState("");
+  const [trailerKey, setTrailerKey] = useState("");
+  const [showTrailer, setShowTrailer] = useState(false);
+
   const isWatched = watched.map((movie) => movie.imdbID).includes(selectedId);
   const watchedUserRating = watched.find(
     (movie) => movie.imdbID === selectedId
   )?.userRating;
+
   const {
     Title: title,
     Year: year,
@@ -21,11 +34,13 @@ export default function MovieDetails({
     Runtime: runtime,
     imdbRating,
     Plot: plot,
-    Released: release,
+    Released: released,
     Actors: actors,
     Director: director,
     Genre: genre,
   } = movie;
+
+  useKey("Escape", onCloseMovie);
 
   useEffect(
     function () {
@@ -43,30 +58,45 @@ export default function MovieDetails({
     [selectedId]
   );
 
-  useEffect(function () {
-    function callback(e) {
-      if (e.code === "Escape") {
-        onCloseMovie();
+  // Fetch trailer from YouTube
+  useEffect(
+    function () {
+      async function fetchTrailer() {
+        if (!title) return;
+        try {
+          const YOUTUBE_API_KEY = "AIzaSyBFN_kKWLRxJ8VJiTFC5KqQYvNzJxL7vVw"; // Replace with your YouTube API key
+          const res = await fetch(
+            `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&q=${encodeURIComponent(
+              title + " official trailer"
+            )}&type=video&key=${YOUTUBE_API_KEY}`
+          );
+          const data = await res.json();
+          if (data.items && data.items.length > 0) {
+            setTrailerKey(data.items[0].id.videoId);
+          }
+        } catch (err) {
+          console.error("Failed to fetch trailer", err);
+        }
       }
-    }
-    document.addEventListener("keydown", callback);
-    return function () {
-      document.removeEventListener("keyboard", callback);
-    };
-  });
+      fetchTrailer();
+    },
+    [title]
+  );
 
   useEffect(
     function () {
       if (!title) return;
-      document.title = `Movie|${title}`;
+      document.title = `Movie | ${title}`;
+
       return function () {
-        document.title = "usepopcorn";
+        document.title = "usePopcorn";
       };
     },
     [title]
   );
+
   function handleAdd() {
-    const newWatchedmovie = {
+    const newWatchedMovie = {
       imdbID: selectedId,
       title,
       year,
@@ -75,9 +105,11 @@ export default function MovieDetails({
       runtime: Number(runtime.split(" ").at(0)),
       userRating,
     };
-    onAddWatched(newWatchedmovie);
+
+    onAddWatched(newWatchedMovie);
     onCloseMovie();
   }
+
   return (
     <div className="details">
       {isLoading ? (
@@ -88,38 +120,64 @@ export default function MovieDetails({
             <button className="btn-back" onClick={onCloseMovie}>
               &larr;
             </button>
-            <img src={poster} alt={`Poster of ${movie}`} />
+            <img src={poster} alt={`Poster of ${title} movie`} loading="lazy" />
             <div className="details-overview">
               <h2>{title}</h2>
               <p>
-                {release} • {runtime} • {genre}
+                {released} &bull; {runtime}
               </p>
+              <p>{genre}</p>
               <p>
-                <span>⭐️</span>
+                <span>⭐</span>
                 {imdbRating} IMDb rating
               </p>
             </div>
           </header>
+
           <section>
+            {/* Trailer Section */}
+            {trailerKey && (
+              <div className="trailer-section">
+                <button
+                  className="btn-trailer"
+                  onClick={() => setShowTrailer(!showTrailer)}
+                >
+                  {showTrailer ? "Hide Trailer" : "▶️ Watch Trailer"}
+                </button>
+                {showTrailer && (
+                  <div className="trailer-container">
+                    <iframe
+                      width="100%"
+                      height="315"
+                      src={`https://www.youtube.com/embed/${trailerKey}`}
+                      title="Movie Trailer"
+                      frameBorder="0"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      loading="lazy"
+                    ></iframe>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="rating">
               {!isWatched ? (
                 <>
                   <StarRating
                     maxRating={10}
                     size={24}
-                    color="gold"
-                    defaultRating={0}
                     onSetRating={setUserRating}
                   />
                   {userRating > 0 && (
                     <button className="btn-add" onClick={handleAdd}>
-                      Add to list
+                      + Add to list
                     </button>
                   )}
                 </>
               ) : (
                 <p>
-                  You rated this movie{watchedUserRating} <span>⭐</span>{" "}
+                  You rated this movie {watchedUserRating} <span>⭐</span>
                 </p>
               )}
             </div>
@@ -134,14 +192,5 @@ export default function MovieDetails({
     </div>
   );
 }
-export function Loader() {
-  return <p className="loader">Loading...</p>;
-}
-export function ErrorMessage({ message }) {
-  return (
-    <p className="error">
-      <span>⛔</span>
-      {message}
-    </p>
-  );
-}
+
+export default MovieDetails;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import "../App.css";
 import NavBar from "./Nav";
 import { NumResult } from "./Nav";
@@ -12,39 +12,98 @@ import { Loader } from "./MovieDetails";
 import { ErrorMessage } from "./MovieDetails";
 import { useMovies } from "./useMovies";
 import { useLocalStorageState } from "./useLocalStorageState";
+import { useDebounce } from "./useDebounce";
+import TrendingMovies from "./TrendingMovies";
+import WatchedMovieFilter from "./WatchedMovieFilter";
+
 export const KEY = "674f4322";
+
 export default function App() {
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState(null);
+  const [sortBy, setSortBy] = useState("dateAdded");
+  const [filterRating, setFilterRating] = useState(0);
+  const [showTrending, setShowTrending] = useState(false);
 
-  const { movies, isLoading, error } = useMovies(query);
+  // Debounce search query for better performance
+  const debouncedQuery = useDebounce(query, 500);
 
+  const { movies, isLoading, error } = useMovies(debouncedQuery);
   const [watched, setWatched] = useLocalStorageState([], "watched");
+
   function handleSelectedMovie(id) {
     setSelectedId((selectedId) => (id === selectedId ? null : id));
+    setShowTrending(false);
   }
+
   function handleCloseMovie() {
     setSelectedId(null);
   }
+
   function handleAddWatched(movie) {
-    setWatched((watched) => [...watched, movie]);
+    const movieWithDate = { ...movie, dateAdded: new Date().toISOString() };
+    setWatched((watched) => [...watched, movieWithDate]);
   }
+
   function handleDelete(id) {
     setWatched((watched) => watched.filter((movie) => movie.imdbID !== id));
   }
 
+  function handleShowTrending() {
+    setShowTrending(true);
+    setSelectedId(null);
+  }
+
+  // Filter and sort watched movies
+  const filteredWatched = watched
+    .filter((movie) => movie.userRating >= filterRating)
+    .sort((a, b) => {
+      switch (sortBy) {
+        case "dateAdded":
+          return new Date(b.dateAdded) - new Date(a.dateAdded);
+        case "title":
+          return a.Title.localeCompare(b.Title);
+        case "rating":
+          return b.userRating - a.userRating;
+        case "imdbRating":
+          return b.imdbRating - a.imdbRating;
+        case "runtime":
+          return b.runtime - a.runtime;
+        default:
+          return 0;
+      }
+    });
+
+  // Export watched list
+  function handleExportWatchlist() {
+    const dataStr = JSON.stringify(watched, null, 2);
+    const dataBlob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `my-watchlist-${new Date().toISOString().split("T")[0]}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <>
-      <NavBar setQuery={setQuery} query={query}>
+      <NavBar setQuery={setQuery} query={query} onShowTrending={handleShowTrending}>
         <NumResult movies={movies} />
       </NavBar>
       <MainBar>
         <Box>
-          {!isLoading && !error && (
-            <MovieList movies={movies} selectedMovie={handleSelectedMovie} />
+          {showTrending ? (
+            <TrendingMovies onSelectMovie={handleSelectedMovie} />
+          ) : (
+            <>
+              {!isLoading && !error && (
+                <MovieList movies={movies} selectedMovie={handleSelectedMovie} />
+              )}
+              {isLoading && <Loader />}
+              {error && <ErrorMessage message={error} />}
+            </>
           )}
-          {isLoading && <Loader />}
-          {error && <ErrorMessage message={error} />}
         </Box>
         <Box>
           {selectedId ? (
@@ -56,8 +115,16 @@ export default function App() {
             />
           ) : (
             <>
-              <WatchedMovieSummary watched={watched} />
-              <MovieWatchedList watched={watched} onDelete={handleDelete} />
+              <WatchedMovieFilter
+                sortBy={sortBy}
+                setSortBy={setSortBy}
+                filterRating={filterRating}
+                setFilterRating={setFilterRating}
+                onExport={handleExportWatchlist}
+                watchedCount={watched.length}
+              />
+              <WatchedMovieSummary watched={filteredWatched} />
+              <MovieWatchedList watched={filteredWatched} onDelete={handleDelete} />
             </>
           )}
         </Box>
@@ -65,49 +132,3 @@ export default function App() {
     </>
   );
 }
-
-// const tempMovieData = [
-//   {
-//     imdbID: "tt1375666",
-//     Title: "Inception",
-//     Year: "2010",
-//     Poster:
-//       "https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_SX300.jpg",
-//   },
-//   {
-//     imdbID: "tt0133093",
-//     Title: "The Matrix",
-//     Year: "1999",
-//     Poster:
-//       "https://m.media-amazon.com/images/M/MV5BNzQzOTk3OTAtNDQ0Zi00ZTVkLWI0MTEtMDllZjNkYzNjNTc4L2ltYWdlXkEyXkFqcGdeQXVyNjU0OTQ0OTY@._V1_SX300.jpg",
-//   },
-//   {
-//     imdbID: "tt6751668",
-//     Title: "Parasite",
-//     Year: "2019",
-//     Poster:
-//       "https://m.media-amazon.com/images/M/MV5BYWZjMjk3ZTItODQ2ZC00NTY5LWE0ZDYtZTI3MjcwN2Q5NTVkXkEyXkFqcGdeQXVyODk4OTc3MTY@._V1_SX300.jpg",
-//   },
-// ];
-// const tempWatchedData = [
-//   {
-//     imdbID: "tt1375666",
-//     Title: "Inception",
-//     Year: "2010",
-//     Poster:
-//       "https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_SX300.jpg",
-//     runtime: 148,
-//     imdbRating: 8.8,
-//     userRating: 10,
-//   },
-//   {
-//     imdbID: "tt0088763",
-//     Title: "Back to the Future",
-//     Year: "1985",
-//     Poster:
-//       "https://m.media-amazon.com/images/M/MV5BZmU0M2Y1OGUtZjIxNi00ZjBkLTg1MjgtOWIyNThiZWIwYjRiXkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_SX300.jpg",
-//     runtime: 116,
-//     imdbRating: 8.5,
-//     userRating: 9,
-//   },
-// ];

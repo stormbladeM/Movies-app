@@ -1,7 +1,7 @@
-export default function Movies({ movie, selectedMovie }) {
+function Movies({ movie, selectedMovie }) {
   return (
-    <li onClick={() => selectedMovie(movie.imdbID)}>
-      <img src={movie.Poster} alt={`${movie.Title} poster`} />
+    <li key={movie.imdbID} onClick={() => selectedMovie(movie.imdbID)}>
+      <img src={movie.Poster} alt={`${movie.Title} poster`} loading="lazy" />
       <h3>{movie.Title}</h3>
       <div>
         <p>
@@ -12,3 +12,4 @@ export default function Movies({ movie, selectedMovie }) {
     </li>
   );
 }
+export default Movies;

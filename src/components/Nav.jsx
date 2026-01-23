@@ -1,14 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useKey } from "./useKey";
 
-export default function NavBar({ children, query, setQuery }) {
+export default function NavBar({ setQuery, query, children, onShowTrending }) {
   return (
     <nav className="nav-bar">
       <Logo />
-      <SearchBar query={query} setQuery={setQuery} />
+      <Search setQuery={setQuery} query={query} />
+      <button className="btn-trending" onClick={onShowTrending}>
+        🔥 Trending
+      </button>
       {children}
     </nav>
   );
 }
+
 function Logo() {
   return (
     <div className="logo">
@@ -17,22 +22,16 @@ function Logo() {
     </div>
   );
 }
-function SearchBar({ query, setQuery }) {
-  const inputEl = useRef(null);
-  useEffect(
-    function () {
-      function callback(e) {
-        if (document.activeElement === inputEl.current) return;
-        if (e.code === "Enter") {
-          inputEl.current.focus();
-          setQuery("");
-        }
-      }
-      document.addEventListener("keydown", callback);
-      return () => document.addEventListener("keydown", callback);
-    },
-    [setQuery]
-  );
+
+function Search({ setQuery, query }) {
+  const inputElement = useRef(null);
+
+  useKey("Enter", function () {
+    if (document.activeElement === inputElement.current) return;
+    inputElement.current.focus();
+    setQuery("");
+  });
+
   return (
     <input
       className="search"
@@ -40,14 +39,15 @@ function SearchBar({ query, setQuery }) {
       placeholder="Search movies..."
       value={query}
       onChange={(e) => setQuery(e.target.value)}
-      ref={inputEl}
+      ref={inputElement}
     />
   );
 }
+
 export function NumResult({ movies }) {
   return (
     <p className="num-results">
-      Found <strong>{Array.isArray(movies) ? movies.length : 0}</strong> results
+      Found <strong>{movies?.length || 0}</strong> results
     </p>
   );
 }
