@@ -24,7 +24,7 @@ function MovieDetails({ selectedId, onCloseMovie, onAddWatched, watched }) {
 
   const isWatched = watched.map((movie) => movie.imdbID).includes(selectedId);
   const watchedUserRating = watched.find(
-    (movie) => movie.imdbID === selectedId
+    (movie) => movie.imdbID === selectedId,
   )?.userRating;
 
   const {
@@ -47,7 +47,7 @@ function MovieDetails({ selectedId, onCloseMovie, onAddWatched, watched }) {
       async function getMovieDetails() {
         setIsLoading(true);
         const res = await fetch(
-          `http://www.omdbapi.com/?apikey=${KEY}&i=${selectedId}`
+          `http://www.omdbapi.com/?apikey=${KEY}&i=${selectedId}`,
         );
         const data = await res.json();
         setMovie(data);
@@ -55,7 +55,7 @@ function MovieDetails({ selectedId, onCloseMovie, onAddWatched, watched }) {
       }
       getMovieDetails();
     },
-    [selectedId]
+    [selectedId],
   );
 
   // Fetch trailer from YouTube
@@ -64,11 +64,11 @@ function MovieDetails({ selectedId, onCloseMovie, onAddWatched, watched }) {
       async function fetchTrailer() {
         if (!title) return;
         try {
-          const YOUTUBE_API_KEY = "AIzaSyBFN_kKWLRxJ8VJiTFC5KqQYvNzJxL7vVw"; // Replace with your YouTube API key
+          const YOUTUBE_API_KEY = "AIzaSyACs2kqOhvldNqTkLJtWSMdOgaKW1WfjX0"; // Replace with your YouTube API key
           const res = await fetch(
             `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&q=${encodeURIComponent(
-              title + " official trailer"
-            )}&type=video&key=${YOUTUBE_API_KEY}`
+              title + " official trailer",
+            )}&type=video&key=${YOUTUBE_API_KEY}`,
           );
           const data = await res.json();
           if (data.items && data.items.length > 0) {
@@ -80,7 +80,7 @@ function MovieDetails({ selectedId, onCloseMovie, onAddWatched, watched }) {
       }
       fetchTrailer();
     },
-    [title]
+    [title],
   );
 
   useEffect(
@@ -92,7 +92,7 @@ function MovieDetails({ selectedId, onCloseMovie, onAddWatched, watched }) {
         document.title = "usePopcorn";
       };
     },
-    [title]
+    [title],
   );
 
   function handleAdd() {
