@@ -3,7 +3,6 @@ import { KEY } from "./App";
 import Movies from "./Movies";
 import { Loader, ErrorMessage } from "./MovieDetails";
 
-// Popular movie IDs for trending section
 const TRENDING_IDS = [
   "tt15398776", // Oppenheimer
   "tt1517268",  // Barbie
@@ -26,7 +25,6 @@ function TrendingMovies({ onSelectMovie }) {
         setIsLoading(true);
         setError("");
         
-        // Fetch random 6 trending movies
         const randomIds = TRENDING_IDS.sort(() => Math.random() - 0.5).slice(0, 6);
         const promises = randomIds.map(id =>
           fetch(`https://www.omdbapi.com/?apikey=${KEY}&i=${id}`)
@@ -50,12 +48,11 @@ function TrendingMovies({ onSelectMovie }) {
   if (error) return <ErrorMessage message={error} />;
 
   return (
-    <ul className="list list-movies">
-      <h2 className="trending-title">🔥 Trending Now</h2>
+    <div className="grid grid-cols-1 gap-4 max-h-[600px] overflow-y-auto">
       {trending.map((movie) => (
         <Movies movie={movie} key={movie.imdbID} selectedMovie={onSelectMovie} />
       ))}
-    </ul>
+    </div>
   );
 }
 
