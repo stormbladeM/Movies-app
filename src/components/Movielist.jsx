@@ -1,14 +1,13 @@
 import Movies from "./Movies";
-export default function MovieList({ movies, selectedMovie }) {
+
+function MovieList({ movies, selectedMovie }) {
   return (
-    <ul className="list list-movies">
-      {movies?.map((movie) => (
-        <Movies
-          movie={movie}
-          key={movie.imdbID}
-          selectedMovie={selectedMovie}
-        />
+    <div className="grid grid-cols-1 gap-4 max-h-[600px] overflow-y-auto">
+      {movies.map((movie) => (
+        <Movies movie={movie} key={movie.imdbID} selectedMovie={selectedMovie} />
       ))}
-    </ul>
+    </div>
   );
 }
+
+export default MovieList;

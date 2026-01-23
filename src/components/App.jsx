@@ -1,7 +1,5 @@
 import { useState } from "react";
-import "../App.css";
 import NavBar from "./Nav";
-import { NumResult } from "./Nav";
 import MainBar from "./MainBar";
 import Box from "./Box";
 import MovieList from "./Movielist";
@@ -15,6 +13,7 @@ import { useLocalStorageState } from "./useLocalStorageState";
 import { useDebounce } from "./useDebounce";
 import TrendingMovies from "./TrendingMovies";
 import WatchedMovieFilter from "./WatchedMovieFilter";
+import EmptyState from "./EmptyState";
 
 export const KEY = "674f4322";
 
@@ -23,11 +22,9 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [sortBy, setSortBy] = useState("dateAdded");
   const [filterRating, setFilterRating] = useState(0);
-  const [showTrending, setShowTrending] = useState(false);
+  const [showTrending, setShowTrending] = useState(true);
 
-  // Debounce search query for better performance
   const debouncedQuery = useDebounce(query, 500);
-
   const { movies, isLoading, error } = useMovies(debouncedQuery);
   const [watched, setWatched] = useLocalStorageState([], "watched");
 
@@ -52,9 +49,16 @@ export default function App() {
   function handleShowTrending() {
     setShowTrending(true);
     setSelectedId(null);
+    setQuery("");
   }
 
-  // Filter and sort watched movies
+  function handleSearch(searchQuery) {
+    setQuery(searchQuery);
+    if (searchQuery.length >= 3) {
+      setShowTrending(false);
+    }
+  }
+
   const filteredWatched = watched
     .filter((movie) => movie.userRating >= filterRating)
     .sort((a, b) => {
@@ -62,7 +66,7 @@ export default function App() {
         case "dateAdded":
           return new Date(b.dateAdded) - new Date(a.dateAdded);
         case "title":
-          return a.Title.localeCompare(b.Title);
+          return a.title.localeCompare(b.title);
         case "rating":
           return b.userRating - a.userRating;
         case "imdbRating":
@@ -74,7 +78,6 @@ export default function App() {
       }
     });
 
-  // Export watched list
   function handleExportWatchlist() {
     const dataStr = JSON.stringify(watched, null, 2);
     const dataBlob = new Blob([dataStr], { type: "application/json" });
@@ -87,25 +90,44 @@ export default function App() {
   }
 
   return (
-    <>
-      <NavBar setQuery={setQuery} query={query} onShowTrending={handleShowTrending}>
-        <NumResult movies={movies} />
-      </NavBar>
+    <div className="min-h-screen p-4 md:p-8">
+      <NavBar 
+        setQuery={handleSearch}
+        query={query} 
+        onShowTrending={handleShowTrending}
+        movieCount={movies?.length || 0}
+      />
+      
       <MainBar>
-        <Box>
-          {showTrending ? (
+        <Box title={showTrending ? "🔥 Trending" : "🎬 Search Results"}>
+          {showTrending && !query ? (
             <TrendingMovies onSelectMovie={handleSelectedMovie} />
           ) : (
             <>
-              {!isLoading && !error && (
-                <MovieList movies={movies} selectedMovie={handleSelectedMovie} />
-              )}
               {isLoading && <Loader />}
               {error && <ErrorMessage message={error} />}
+              {!isLoading && !error && movies?.length > 0 && (
+                <MovieList movies={movies} selectedMovie={handleSelectedMovie} />
+              )}
+              {!isLoading && !error && query.length >= 3 && movies?.length === 0 && (
+                <EmptyState 
+                  icon="🔍"
+                  title="No movies found"
+                  message={`No results for "${query}"`}
+                />
+              )}
+              {!isLoading && !error && query.length > 0 && query.length < 3 && (
+                <EmptyState 
+                  icon="⌨️"
+                  title="Keep typing..."
+                  message="Enter at least 3 characters to search"
+                />
+              )}
             </>
           )}
         </Box>
-        <Box>
+        
+        <Box title={selectedId ? "📽️ Movie Details" : "⭐ My Watchlist"}>
           {selectedId ? (
             <MovieDetails
               selectedId={selectedId}
@@ -115,20 +137,30 @@ export default function App() {
             />
           ) : (
             <>
-              <WatchedMovieFilter
-                sortBy={sortBy}
-                setSortBy={setSortBy}
-                filterRating={filterRating}
-                setFilterRating={setFilterRating}
-                onExport={handleExportWatchlist}
-                watchedCount={watched.length}
-              />
-              <WatchedMovieSummary watched={filteredWatched} />
-              <MovieWatchedList watched={filteredWatched} onDelete={handleDelete} />
+              {watched.length > 0 ? (
+                <>
+                  <WatchedMovieFilter
+                    sortBy={sortBy}
+                    setSortBy={setSortBy}
+                    filterRating={filterRating}
+                    setFilterRating={setFilterRating}
+                    onExport={handleExportWatchlist}
+                    watchedCount={watched.length}
+                  />
+                  <WatchedMovieSummary watched={filteredWatched} />
+                  <MovieWatchedList watched={filteredWatched} onDelete={handleDelete} />
+                </>
+              ) : (
+                <EmptyState 
+                  icon="🎬"
+                  title="Your watchlist is empty"
+                  message="Start by searching for movies and adding them to your list!"
+                />
+              )}
             </>
           )}
         </Box>
       </MainBar>
-    </>
+    </div>
   );
 }
